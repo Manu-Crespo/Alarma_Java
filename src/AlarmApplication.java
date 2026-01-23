@@ -35,7 +35,7 @@ public class AlarmApplication extends JFrame {
         // New panel for buttons with FlowLayout
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
         alarmButton = new JButton(("Alarm"));
-        alarmButton.addActionListener(e -> setAlarm());
+        alarmButton.addActionListener(e -> createAlarmPanel());
         buttonPanel.add(alarmButton);
 
         timerButton = new JButton("Timer");
@@ -59,44 +59,57 @@ public class AlarmApplication extends JFrame {
         setVisible(true);
     }
 
+    private void createAlarmPanel() {
+        JPanel alarmPanel = new JPanel(new FlowLayout());
+
+        alarmPanel.add(new JLabel("Use HH:MM:SS format. Enter Hour: "));
+        input = new JTextField(8);
+        alarmPanel.add(input);
+
+        JButton btnExecute = new JButton("Set Alarm");
+        btnExecute.addActionListener(e -> setAlarm()); // Call logic method
+        alarmPanel.add(btnExecute);
+
+        JButton btnBack = new JButton("Back");
+        btnBack.addActionListener(e -> cardLayout.show(mainPanel, "Selection"));
+        alarmPanel.add(btnBack);
+
+        mainPanel.add(alarmPanel, "Alarm");
+        cardLayout.show(mainPanel, "Alarm");
+    }
+
     private void setAlarm(){
         // Alarm setting logic
         try {
-            LocalTime alarmHour = LocalTime.parse(input.getText());
+            // Variables
+            String timeText = input.getText();
+            LocalTime alarmHour = LocalTime.parse(timeText);
             LocalTime now = LocalTime.now();
 
-            add(new JLabel("Use HH:MM:SS format. Enter Hour: "));
-            input = new JTextField(8);
-            add(input);
-
-            setButton = new JButton("Set Alarm");
-            add(setButton);
-
-            //setButton.addActionListener(e -> setAlarm());
-
-            exitButton = new JButton("Exit");
-            add(exitButton);
-
-            exitButton.addActionListener(e -> {
-                ses.shutdown();
-                System.exit(0);});
-            setVisible(true);
-
+            // Calculate time difference
             long delay = Duration.between(now, alarmHour).toSeconds();
 
+            // Avoiding negative delay
             if (delay < 0) {
                 delay += 24 * 3600;
             }
 
+            // Set alarm and choose sound
             ses.schedule(() -> {
                 Toolkit.getDefaultToolkit().beep();
                 JOptionPane.showMessageDialog(null, "It's TIME!!");
             }, delay, TimeUnit.SECONDS);
 
+            // Display confirmation message
             JOptionPane.showMessageDialog(this, "Alarm set in " + delay + " seconds");
+
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Invalid time format. Use HH:MM:SS.");
+            JOptionPane.showMessageDialog(this, "Invalid time format. Use HH:MM:SS");
         }
+    }
+
+    private void createTimerPanel(){
+
     }
 
     private void setTimer(){
