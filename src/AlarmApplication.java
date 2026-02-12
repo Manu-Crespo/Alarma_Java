@@ -8,10 +8,12 @@ import java.util.concurrent.TimeUnit;
 
 public class AlarmApplication extends JFrame {
     private JTextField input;
-    private JButton setButton;
+    private JTextField extraInput;
     private JButton exitButton;
     private JButton alarmButton;
     private JButton timerButton;
+    private JButton setButton;
+    private JButton backButton;
     private ScheduledExecutorService ses = Executors.newSingleThreadScheduledExecutor();
     private JPanel mainPanel;
     private CardLayout cardLayout;
@@ -39,7 +41,7 @@ public class AlarmApplication extends JFrame {
         buttonPanel.add(alarmButton);
 
         timerButton = new JButton("Timer");
-        timerButton.addActionListener(e -> setTimer());
+        timerButton.addActionListener(e -> createTimerPanel());
         buttonPanel.add(timerButton);
 
         exitButton = new JButton("Exit");
@@ -66,13 +68,13 @@ public class AlarmApplication extends JFrame {
         input = new JTextField(8);
         alarmPanel.add(input);
 
-        JButton btnExecute = new JButton("Set Alarm");
-        btnExecute.addActionListener(e -> setAlarm()); // Call logic method
-        alarmPanel.add(btnExecute);
+        setButton = new JButton("Set Alarm");
+        setButton.addActionListener(e -> setAlarm()); // Call logic method
+        alarmPanel.add(setButton);
 
-        JButton btnBack = new JButton("Back");
-        btnBack.addActionListener(e -> cardLayout.show(mainPanel, "Selection"));
-        alarmPanel.add(btnBack);
+        backButton = new JButton("Back");
+        backButton.addActionListener(e -> cardLayout.show(mainPanel, "Selection"));
+        alarmPanel.add(backButton);
 
         mainPanel.add(alarmPanel, "Alarm");
         cardLayout.show(mainPanel, "Alarm");
@@ -109,13 +111,78 @@ public class AlarmApplication extends JFrame {
     }
 
     private void createTimerPanel(){
+        JPanel timerPanel = new JPanel(new FlowLayout());
 
+        timerPanel.add(new JLabel("Enter work time: "));
+        input = new JTextField(2);
+        timerPanel.add(input);
+
+        timerPanel.add(new JLabel("Enter break time: "));
+        extraInput = new JTextField(2);
+        timerPanel.add(extraInput);
+
+        setButton = new JButton("Set");
+        setButton.addActionListener(e -> setTimer()); // Call logic method
+        timerPanel.add(setButton);
+
+        backButton = new JButton("Back");
+        backButton.addActionListener(e -> cardLayout.show(mainPanel, "Selection"));
+        timerPanel.add(backButton);
+
+        JButton stopButton = new JButton("Stop Pomodoro");
+
+        stopButton.addActionListener(e -> {
+            // Stop process
+            ses.shutdownNow();
+            // Initialize again
+            ses = Executors.newSingleThreadScheduledExecutor();
+
+            JOptionPane.showMessageDialog(this, "Pomodoro correctly stopped");
+        });
+
+        timerPanel.add(stopButton);
+
+        mainPanel.add(timerPanel, "Timer");
+        cardLayout.show(mainPanel, "Timer");
     }
 
     private void setTimer(){
-        add(new JLabel("Use HH:MM:SS format. Enter time: "));
-        input = new JTextField(8);
-        add(input);
+        try {
+            // Recollecting data
+            int workTime = Integer.parseInt(input.getText());
+            int relaxTime = Integer.parseInt(extraInput.getText());
+
+            // Run work cycle
+            workLogic(workTime, relaxTime);
+
+            JOptionPane.showMessageDialog(this, "Starting Pomodoro!");
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Insert only numbers");
+        }
+    }
+
+    private void workLogic(int workTime, int relaxTime) {
+        // Setting work time
+        ses.schedule(() -> {
+            Toolkit.getDefaultToolkit().beep();
+            JOptionPane.showMessageDialog(null, "Stop working! Break starts");
+
+            // Call break method
+            breakLogic(workTime, relaxTime);
+
+        }, workTime, TimeUnit.MINUTES);
+    }
+
+    private void breakLogic(int workTime, int relaxTime) {
+        // Setting break time
+        ses.schedule(() -> {
+            Toolkit.getDefaultToolkit().beep();
+            JOptionPane.showMessageDialog(null, "Break is finish! Back ti work");
+
+            // Call work method
+            workLogic(workTime, relaxTime);
+
+        }, relaxTime, TimeUnit.MINUTES);
     }
 
     public static void main(String[] args){
